@@ -12,7 +12,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from .decoradores import solo_para_administradores, verificar_registro_pendiente
 import pyodbc
-
+from django.db import connections
 
 @login_required
 @verificar_registro_pendiente
@@ -536,7 +536,7 @@ def ingresarHoraEntrada(request, registro_id):
                     if registro.kilometraje_salida is not None:
                         # Convertir kilometraje_salida a entero si es necesario
                         kilometraje_salida = int(registro.kilometraje_salida)
-                        if kilometraje_entrada <= kilometraje_salida:
+                        if kilometraje_entrada < kilometraje_salida:
                             messages.error(request, "El kilometraje de entrada debe ser mayor al kilometraje de salida.")
                 except ValueError:
                     messages.error(request, "El kilometraje debe ser un número válido.")
@@ -629,10 +629,10 @@ def buscarConductor(request):
         try:
             connection = pyodbc.connect(
                 "DRIVER={ODBC Driver 17 for SQL Server};"
-                "SERVER=192.168.90.64;"
-                "DATABASE=UNOEE;"
-                "UID=power-bi;"
-                "PWD=Z1x2c3v4*;"
+                "SERVER=XXXXXX"
+                "DATABASE=XXXXX"
+                "UID=XXXXX"
+                "PWD=XXXXX"
             )
             cursor = connection.cursor()
 
@@ -656,16 +656,17 @@ def buscarConductor(request):
 
 
 
+
 def buscarAcompanante(request):
     cedula = request.GET.get("cedula_acompanante", None)
     if cedula:
         try:
             connection = pyodbc.connect(
                 "DRIVER={ODBC Driver 17 for SQL Server};"
-                "SERVER=192.168.90.64;"
-                "DATABASE=UNOEE;"
-                "UID=power-bi;"
-                "PWD=Z1x2c3v4*;"
+                "SERVER=XXXXXX"
+                "DATABASE=XXXXX"
+                "UID=XXXXX"
+                "PWD=XXXXX"
             )
             cursor = connection.cursor()
 
@@ -684,4 +685,3 @@ def buscarAcompanante(request):
             print(f"Unexpected error: {e}")
             return JsonResponse({"error": "Ocurrió un error inesperado al procesar la solicitud."}, status=500)
     return JsonResponse({"error": "Cédula no proporcionada."}, status=400)
-
