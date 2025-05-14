@@ -91,7 +91,7 @@ DATABASES = {
         'HOST': os.getenv('HOST_SQL', ''),
         'PORT': os.getenv('PORT_SQL', ''),
         'OPTIONS': {
-            'driver': os.getenv('DRIVER', 'ODBC Driver 17 for SQL Server')
+            'driver': os.getenv('DRIVER', 'ODBC Driver 17 for SQL Server'),
         }
     },
     'default': {
@@ -104,6 +104,7 @@ DATABASES = {
         'init_command': os.getenv('INIT', "SET sql_mode='STRICT_TRANS_TABLES'"),
     },
 }
+print("Conectando a base de datos:", os.getenv('NAME_SQL'))
 
 
 # Password validation
