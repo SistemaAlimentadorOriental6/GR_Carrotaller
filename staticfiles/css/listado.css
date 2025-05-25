@@ -11,7 +11,7 @@
 
 /* Estilos generales para la tabla */
 .table-striped {
-    width: 100%; /* Nuevo ancho para que la tabla ocupe menos espacio */
+    width: 100%; 
     margin: 20px auto;
     border-collapse: collapse;
     background-color: white;
@@ -67,7 +67,7 @@
 
 /* Efecto hover para las filas */
 .table-striped tbody tr:hover {
-    background-color: #f9f9f9; /* Cambié el fondo de las filas al pasar el mouse */
+    background-color: #f9f9f9; 
 }
 
 /* Mensaje en caso de no haber registros */

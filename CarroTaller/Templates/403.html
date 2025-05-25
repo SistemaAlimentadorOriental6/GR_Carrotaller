@@ -1,7 +1,18 @@
 {% extends "error_base.html" %}
 {% block title %}Acceso no autorizado{% endblock %}
 {% block content %}
-    <h2>Error 403 - No tienes permiso para acceder</h2>
+    <h2>No tienes permiso para acceder</h2>
     <p>El acceso a esta página está restringido.</p>
-    <a href="/">Volver al inicio</a>
+    <p>Serás redirigido a la página anterior</p>
+    <script>
+        setTimeout(function () {
+            window.history.back();
+        }, 5000); 
+    </script>
+    <noscript>
+        <a href="javascript:history.back()">Volver a la página anterior</a>
+    </noscript>
 {% endblock %}
+
+
+

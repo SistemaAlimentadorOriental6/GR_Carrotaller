@@ -23,24 +23,11 @@ class RegistroForm(forms.ModelForm):
         error_messages={'required': 'El nombre del conductor es obligatorio.'}
     )
     
-    cedula_acompanante = forms.CharField(
-        required=False,
+    cant_acompanantes = forms.CharField(
+        max_length=20,
+        required=True,
         widget=forms.TextInput(attrs={'class': 'form-control'}),
-        error_messages={'required': 'La cédula del acompanante es obligatoria.'}
-    )
-    
-    nombre_acompanante = forms.CharField(
-        max_length=50,
-        required=False,
-        widget=forms.TextInput(attrs={'class': 'form-control'}),
-        error_messages={'required': 'El nombre del acompañante es obligatorio.'}
-    )
-    
-    cargo_acompanante = forms.CharField(
-        max_length=50,
-        required=False,
-        widget=forms.TextInput(attrs={'class': 'form-control'}),
-        error_messages={'required': 'El cargo del acompañante es obligatorio.'}
+        error_messages={'required': 'El número de acompañantes es obligatorio.'}
     )
     
     fecha = forms.DateField(
@@ -107,7 +94,7 @@ class RegistroForm(forms.ModelForm):
 
     class Meta:
         model = Registro
-        fields = ['cedula_conductor', 'cargo_conductor', 'nombre_conductor', 'cedula_acompanante', 'nombre_acompanante', 'cargo_acompanante', 'fecha', 
+        fields = ['cedula_conductor', 'cargo_conductor', 'nombre_conductor', 'cant_acompanantes', 'fecha', 
                   'hora_salida', 'hora_entrada', 'kilometraje_salida', 'kilometraje_entrada', 'motivo_salida', 'autorizacion', 'observaciones', 'url_imagen']
         widgets = {
             'fecha': forms.DateInput(attrs={'type': 'date', 'format': '%Y-%m-%d'}),
@@ -117,8 +104,7 @@ class RegistroForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if self.instance and self.instance.motivo_salida == 'Otro':
-            self.fields['motivo_otro'].initial = self.instance.motivo_otro
+        
     
     def clean_cedula_conductor(self):
         cedula_operador = self.cleaned_data.get("cedula_conductor")
@@ -162,9 +148,7 @@ class RegistroForm(forms.ModelForm):
     
     def clean_motivo_salida(self):
         motivo_salida = self.cleaned_data.get('motivo_salida')
-        if motivo_salida == 'Otro':
-            motivo_otro = self.cleaned_data.get('motivo_otro')
-            return motivo_otro
+        
         return motivo_salida
      
     def clean_kilometraje_salida(self):

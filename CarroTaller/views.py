@@ -13,10 +13,22 @@ from django.contrib.auth.models import User
 from .decoradores import solo_para_administradores, verificar_registro_pendiente
 import pyodbc
 from django.db import connections
+from django.core.exceptions import PermissionDenied
+from django.http import HttpResponseBadRequest
+from django.core.exceptions import BadRequest
+
+
+
+
 
 @login_required
 @verificar_registro_pendiente
 def insertarRegistros(request):
+    
+    ultimo_registro = Registro.objects.order_by('-id').first()
+    kilometraje_anterior = ultimo_registro.kilometraje_entrada if ultimo_registro else 0
+    
+    
     if request.method == "POST":
         motivo_salida = request.POST.get("motivo_salida")
         motivo_salida_otro = request.POST.get("motivo_salida_otro", "").strip()
@@ -25,21 +37,26 @@ def insertarRegistros(request):
         observaciones = request.POST.get("observaciones")
         if not observaciones:
             request.POST["observaciones"] = "Ninguna"
+                    
             
         cedula_acompanante = request.POST.get("cedula_acompanante")
         if not cedula_acompanante:
             request.POST["cedula_acompanante"] = "Ninguna"
             
+            
         nombre_acompanante = request.POST.get("nombre_acompanante")
         if not nombre_acompanante:
             request.POST["nombre_acompanante"] = "Ninguna"
+
 
         cargo_acompanante = request.POST.get("cargo_acompanante")
         if not cargo_acompanante:
             request.POST["cargo_acompanante"] = "Ninguna"
         
+        
         if motivo_salida == "Otro" and motivo_salida_otro:
             request.POST["motivo_salida"] = motivo_salida_otro
+
 
         form = RegistroForm(request.POST, request.FILES)
         if form.is_valid():
@@ -56,7 +73,7 @@ def insertarRegistros(request):
     else:
         form = RegistroForm()
 
-    return render(request, 'registros/insertar.html', {'form': form})
+    return render(request, 'registros/insertar.html', {'form': form, 'kilometraje_anterior' : kilometraje_anterior})
 
 
 
@@ -102,7 +119,7 @@ def home(request):
 @login_required
 def actualizarRegistro(request, id):
     registro = get_object_or_404(Registro, id=id)
-    print("Valor de motivo_salida del registro: ", registro.motivo_salida)
+    
     if request.method == "POST":
         motivo_salida = request.POST.get("motivo_salida")
         motivo_salida_otro = request.POST.get("motivo_salida_otro", "").strip()  # Captura "Otro" si se ingresa
@@ -159,9 +176,7 @@ def informacionRegistro(request, id):
             'cedula_conductor': registro.cedula_conductor,
             'cargo_conductor': registro.cargo_conductor,
             'nombre_conductor': registro.nombre_conductor,
-            'cedula_acompanante': registro.cedula_acompanante,
-            'nombre_acompanante': registro.nombre_acompanante,
-            'cargo_acompanante': registro.cargo_acompanante,
+            'cant_acompanantes': registro.cant_acompanantes,
             'fecha': formato_fecha,
             'hora_salida': formato_hora_s,
             'hora_entrada': formato_hora_e,
@@ -559,7 +574,7 @@ def ingresarHoraEntrada(request, registro_id):
     
 
 
-
+@login_required
 def listadoDetallesYFotos(request, registro_id):
     # Obtener el registro específico
     registro = get_object_or_404(Registro, id=registro_id)
@@ -623,27 +638,85 @@ def listadoDetallesYFotos(request, registro_id):
 
 
 
+# def buscarConductor(request):
+#     cedula = request.GET.get("cedula_conductor", None)
+#     if cedula:
+#         try:
+#             connection = pyodbc.connect(
+#                 "DRIVER={ODBC Driver 17 for SQL Server};"
+#                 "SERVER=XXXXXX"
+#                 "DATABASE=XXXXX"
+#                 "UID=XXXXX"
+#                 "PWD=XXXXX"
+#             )
+#             cursor = connection.cursor()
+
+#             # Ejecuta la consulta
+#             cursor.execute("SELECT f200_razon_social, C0763_DESCRIPCION FROM BI_W0550 WHERE F200_ID = ?", cedula)
+#             row = cursor.fetchone()
+
+#             if row:
+#                 return JsonResponse({"nombre": row[0], "cargo": row[1]})
+#             else:
+#                 return JsonResponse({"error": "No se encontró una persona con esta cédula."})
+#         except pyodbc.Error as e:
+#             print(f"Error interno: {e}")
+#             return JsonResponse({"error": "Ocurrió un error interno al procesar la solicitud."}, status=500)
+#         except Exception as e:
+#             print(f"Unexpected error: {e}")
+#             return JsonResponse({"error": "Ocurrió un error inesperado al procesar la solicitud."}, status=500)
+#     return JsonResponse({"error": "Cédula no proporcionada."}, status=400)
+
+
+# def buscarAcompanante(request):
+#     cedula = request.GET.get("cedula_acompanante", None)
+#     if cedula:
+#         try:
+#             connection = pyodbc.connect(
+#                 "DRIVER={ODBC Driver 17 for SQL Server};"
+#                 "SERVER=XXXXXX"
+#                 "DATABASE=XXXXX"
+#                 "UID=XXXXX"
+#                 "PWD=XXXXX"
+#             )
+#             cursor = connection.cursor()
+
+#             # Ejecuta la consulta
+#             cursor.execute("SELECT f200_razon_social, C0763_DESCRIPCION FROM BI_W0550 WHERE F200_ID = ?", cedula)
+#             row = cursor.fetchone()
+#             print(row)
+#             if row:
+#                 return JsonResponse({"nombre": row[0], "cargo": row[1]})
+#             else:
+#                  return JsonResponse({"error": "No se encontró un acompañante con esa cédula."})
+#         except pyodbc.Error as e:
+#             print(f"Error interno: {e}")
+#             return JsonResponse({"error": "Ocurrió un error interno al procesar la solicitud."}, status=500)
+#         except Exception as e:
+#             print(f"Unexpected error: {e}")
+#             return JsonResponse({"error": "Ocurrió un error inesperado al procesar la solicitud."}, status=500)
+#     return JsonResponse({"error": "Cédula no proporcionada."}, status=400)
+
+
 def buscarConductor(request):
     cedula = request.GET.get("cedula_conductor", None)
     if cedula:
         try:
-            connection = pyodbc.connect(
-                "DRIVER={ODBC Driver 17 for SQL Server};"
-                "SERVER=XXXXXX"
-                "DATABASE=XXXXX"
-                "UID=XXXXX"
-                "PWD=XXXXX"
-            )
-            cursor = connection.cursor()
+            with pyodbc.connect(
+                'DRIVER={ODBC Driver 17 for SQL Server};'
+                'SERVER=192.168.90.64;'
+                'DATABASE=UNOEE;'
+                'UID=power-bi;'
+                'PWD=Z1x2c3v4*'
+            ) as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT f200_razon_social, C0763_DESCRIPCION FROM BI_W0550 WHERE F200_ID = ? AND T19_C0006_DESCRIPCION = 'Activo'", cedula)
+                    row = cursor.fetchone()
 
-            # Ejecuta la consulta
-            cursor.execute("SELECT f200_razon_social, C0763_DESCRIPCION FROM BI_W0550 WHERE F200_ID = ?", cedula)
-            row = cursor.fetchone()
-
-            if row:
-                return JsonResponse({"nombre": row[0], "cargo": row[1]})
-            else:
-                return JsonResponse({"error": "No se encontró una persona con esta cédula."})
+                    if row:
+                        return JsonResponse({"nombre": row[0], "cargo": row[1]})
+                    else:
+                        return JsonResponse({"error": "No se encontró una persona con esta cédula."})
         except pyodbc.Error as e:
             print(f"Error interno: {e}")
             return JsonResponse({"error": "Ocurrió un error interno al procesar la solicitud."}, status=500)
@@ -651,33 +724,29 @@ def buscarConductor(request):
             print(f"Unexpected error: {e}")
             return JsonResponse({"error": "Ocurrió un error inesperado al procesar la solicitud."}, status=500)
     return JsonResponse({"error": "Cédula no proporcionada."}, status=400)
-
-
-
-
 
 
 def buscarAcompanante(request):
     cedula = request.GET.get("cedula_acompanante", None)
     if cedula:
         try:
-            connection = pyodbc.connect(
-                "DRIVER={ODBC Driver 17 for SQL Server};"
-                "SERVER=XXXXXX"
-                "DATABASE=XXXXX"
-                "UID=XXXXX"
-                "PWD=XXXXX"
-            )
-            cursor = connection.cursor()
+            with pyodbc.connect(
+                'DRIVER={ODBC Driver 17 for SQL Server};'
+                'SERVER=192.168.90.64;'
+                'DATABASE=UNOEE;'
+                'UID=power-bi;'
+                'PWD=Z1x2c3v4*'
+            ) as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT f200_razon_social, C0763_DESCRIPCION FROM BI_W0550 WHERE F200_ID = ? AND T19_C0006_DESCRIPCION = 'Activo'", cedula)
+                    row = cursor.fetchone()
 
-            # Ejecuta la consulta
-            cursor.execute("SELECT f200_razon_social, C0763_DESCRIPCION FROM BI_W0550 WHERE F200_ID = ?", cedula)
-            row = cursor.fetchone()
-            print(row)
-            if row:
-                return JsonResponse({"nombre": row[0], "cargo": row[1]})
-            else:
-                 return JsonResponse({"error": "No se encontró un acompañante con esa cédula."})
+                    if row:
+                        
+                        return JsonResponse({"nombre": row[0], "cargo": row[1]})
+                        
+                    else:
+                        return JsonResponse({"error": "No se encontró una persona con esta cédula."})
         except pyodbc.Error as e:
             print(f"Error interno: {e}")
             return JsonResponse({"error": "Ocurrió un error interno al procesar la solicitud."}, status=500)
@@ -685,3 +754,19 @@ def buscarAcompanante(request):
             print(f"Unexpected error: {e}")
             return JsonResponse({"error": "Ocurrió un error inesperado al procesar la solicitud."}, status=500)
     return JsonResponse({"error": "Cédula no proporcionada."}, status=400)
+
+
+
+
+
+
+def prueba_error_500(request):
+    1 / 0  
+
+
+def prueba_error_403(request):
+    raise PermissionDenied
+
+
+def prueba_error_400(request):
+    raise BadRequest("Error 400 de prueba")

@@ -61,58 +61,41 @@
                 </div>
 
 
-                <div class="col-sm-12 col-lg-4 margen">
+                <div class="col-sm-12 col-lg-3 margen">
                     <div class="form-floating">
-                        <input type="number" name="cedula_acompanante"
-                            class="form-control borde-input {% if form.errors.cedula_acompanante %}is-invalid{% endif %}"
-                            id="floatingInputCedulaAcompanante" placeholder="Cédula del acompañante"
-                            value="{{ request.POST.cedula_acompanante|default:'' }}">
-                        <label for="floatingInputCedulaAcompanante<">Cédula del acompañante</label>
-                        {% if form.cedula_acompanante.errors %}
-                        <div class="text-danger">
-                            {% for error in form.cedula_acompanante.errors %}
-                            <p>{{ error }}</p>
-                            {% endfor %}
+                        <select name="cant_acompanantes"
+                            class="form-select borde-input {% if form.errors.cant_acompanantes %}is-invalid{% endif %}"
+                            id="floatingSelectCantAcompanantes">
+
+                            <option value="0" {% if request.POST.cant_acompanantes == "0" or not request.POST.cant_acompanantes %}selected{% endif %}>
+                                Ninguno
+                            </option>
+                            <option value="1" {% if request.POST.cant_acompanantes == "1" %}selected{% endif %}>
+                                1
+                            </option>
+                            <option value="2" {% if request.POST.cant_acompanantes == "2" %}selected{% endif %}>
+                                2
+                            </option>
+                            <option value="3" {% if request.POST.cant_acompanantes == "3" %}selected{% endif %}>
+                                3
+                            </option>
+                            <option value="4" {% if request.POST.cant_acompanantes == "4" %}selected{% endif %}>
+                                4
+                            </option>
+
+                        </select>
+                        <label for="floatingSelectCantAcompanantes">Cantidad Acompañantes</label>
+
+                        {% if form.errors.cant_acompanantes %}
+                        <div class="invalid-feedback">
+                            {{ form.errors.cant_acompanantes|first }}
                         </div>
                         {% endif %}
                     </div>
                 </div>
 
-                <div class="col-sm-12 col-lg-4 margen">
-                    <div class="form-floating">
-                        <input type="text" name="nombre_acompanante"
-                            class="form-control borde-input {% if form.errors.nombre_acompanante %}is-invalid{% endif %}"
-                            id="floatingInputNombreAcompanante" placeholder="Nombre del acompañante"
-                            value="{{ request.POST.nombre_acompanante|default:'' }}" readonly>
-                        <label for="floatingInputNombreAcompanante">Nombre del acompañante</label>
-                        {% if form.nombre_acompanante.errors %}
-                        <div class="text-danger">
-                            {% for error in form.nombre_acompanante.errors %}
-                            <p>{{ error }}</p>
-                            {% endfor %}
-                        </div>
-                        {% endif %}
-                    </div>
-                </div>
 
-                <div class="col-sm-12 col-lg-4 margen">
-                    <div class="form-floating">
-                        <input type="text" name="cargo_acompanante"
-                            class="form-control borde-input {% if form.errors.cargo_acompanante %}is-invalid{% endif %}"
-                            id="floatingInputCargoAcompanante" placeholder="Cargo del acompañante"
-                            value="{{ request.POST.cargo_acompanante|default:'' }}" readonly>
-                        <label for="floatingInputCargoAcompanante">Cargo del acompañante</label>
-                        {% if form.cargo_acompanante.errors %}
-                        <div class="text-danger">
-                            {% for error in form.cargo_acompanante.errors %}
-                            <p>{{ error }}</p>
-                            {% endfor %}
-                        </div>
-                        {% endif %}
-                    </div>
-                </div>
-
-                <div class="col-sm-12 col-lg-4 margen">
+                <div class="col-sm-12 col-lg-3 margen">
                     <div class="form-floating">
                         <input type="date" name="fecha"
                             class="form-control borde-input fecha {% if form.errors.fecha %}is-invalid{% endif %}"
@@ -128,7 +111,7 @@
                     </div>
                 </div>
 
-                <div class="col-sm-12 col-lg-4 margen">
+                <div class="col-sm-12 col-lg-3 margen">
                     <div class="form-floating">
                         <input type="time" name="hora_salida"
                             class="form-control borde-input hora {% if form.errors.hora_salida %}is-invalid{% endif %}"
@@ -145,7 +128,7 @@
                     </div>
                 </div>
 
-                <div class="col-sm-12 col-lg-4 margen">
+                <div class="col-sm-12 col-lg-3 margen">
                     <div class="form-floating">
                         <input type="time" name="hora_entrada"
                             class="form-control borde-input {% if form.errors.hora_entrada %}is-invalid{% endif %}"
@@ -167,7 +150,7 @@
                         <input type="text" name="kilometraje_salida"
                             class="form-control borde-input {% if form.errors.kilometraje_salida %}is-invalid{% endif %}"
                             id="floatingInputKilometrajeSalida" placeholder="Kilometraje de Salida"
-                            value="{{ request.POST.kilometraje_salida|default:'' }}">
+                            value="{{ request.POST.kilometraje_salida|default:kilometraje_anterior }}">
                         <label for="floatingInputKilometrajeSalida">Kilometraje de Salida</label>
                         {% if form.kilometraje_salida.errors %}
                         <div class="text-danger">
@@ -204,35 +187,43 @@
                             <option value="" disabled {% if not request.POST.motivo_salida %}selected{% endif %}>
                                 Seleccione un motivo
                             </option>
+                            <option value="Asistencia en vía" {% if request.POST.motivo_salida == "Asistencia en vía" %}selected{% endif %}>
+                                Asistencia en vía
+                            </option>
+
                             <option value="Compra de repuestos" {% if request.POST.motivo_salida == "Compra de repuestos" %}selected{% endif %}>
                                 Compra de repuestos
                             </option>
-                            <option value="Salida por parte operaciones" {% if request.POST.motivo_salida == "Salida por parte operaciones" %}selected{% endif %}>
-                                Salida por parte operaciones
+
+                            <option value="Compras administrativas" {% if request.POST.motivo_salida == "Compras administrativas" %}selected{% endif %}>
+                                Compras administrativas
                             </option>
-                            <option value="Otro" {% if request.POST.motivo_salida == "Otro" or request.POST.motivo_salida_otro %}selected{% endif %}>
-                                Otro
+
+                            <option value="Gerencia" {% if request.POST.motivo_salida == "Gerencia" %}selected{% endif %}>
+                                Gerencia
+                            </option>
+
+                            <option value="Taller externo" {% if request.POST.motivo_salida == "Taller externo" %}selected{% endif %}>
+                                Taller externo
+                            </option>
+
+                            <option value="Repostaje" {% if request.POST.motivo_salida == "Repostaje" %}selected{% endif %}>
+                                Repostaje
+                            </option>
+
+                            <option value="Traslado entre patios" {% if request.POST.motivo_salida == "Traslado entre patios" %}selected{% endif %}>
+                                Traslado entre patios
                             </option>
                             
                         </select>
                         <label for="floatingSelectMotivo">Motivo de salida</label>
 
-                        <!-- Campo oculto para "Otro" -->
-                        <input type="text" name="motivo_salida_otro"
-                        class="form-control borde-input mt-2 {% if form.errors.motivo_salida %}is-invalid{% endif %}"
-                        id="floatingMotivoOtro" placeholder="Especifique el motivo"
-                        value="{{ request.POST.motivo_salida_otro }}"
-                        {% if request.POST.motivo_salida == 'Otro' or request.POST.motivo_salida_otro %} 
-                            style="display: block;" 
-                        {% else %} 
-                            style="display: none;" 
-                        {% endif %}>
-                        <label for="floatingInputHoraEntrada">Especifique el motivo</label>
                         {% if form.errors.motivo_salida %}
                         <div class="invalid-feedback">
                             {{ form.errors.motivo_salida|first }}
                         </div>
                         {% endif %}
+                                    
                     </div>
                 </div>
 
@@ -257,8 +248,8 @@
                             <option value="Ricardo Montoya" {% if request.POST.autorizacion == "Ricardo Montoya" %}selected{% endif %}>
                                 Ricardo Montoya
                             </option>
-                            <option value="Enrique Gomez" {% if request.POST.autorizacion == "Enrique Gomez" %}selected{% endif %}>
-                                Enrique Gomez
+                            <option value="Enrique Fajardo" {% if request.POST.autorizacion == "Enrique Fajardo" %}selected{% endif %}>
+                                Enrique Fajardo
                             </option>
                             <option value="Natalia Ospina" {% if request.POST.autorizacion == "Natalia Ospina" %}selected{% endif %}>
                                 Natalia Ospina
@@ -358,21 +349,7 @@
         }
     });
 
-    function handleMotivoSalida(selectElement) {
-        // Obtener el input de motivo_salida_otro
-        const otroField = document.getElementById("floatingMotivoOtro");
-
-        // Mostrar el campo de texto si la opción es "Otro"
-        if (selectElement.value === "Otro") {
-            otroField.style.display = "block";
-            otroField.required = true; // Hacer el campo obligatorio
-            otroField.value = ""; // Limpiar el valor si cambia
-        } else {
-            otroField.style.display = "none";
-            otroField.required = false; // No obligatorio en otras opciones
-            otroField.value = ""; // Limpiar el valor
-        }
-    }
+    
 
     function getCSRFToken() {
         let name = 'csrftoken';
@@ -437,52 +414,6 @@
     });
     
     
-    document.getElementById('floatingInputCedulaAcompanante').addEventListener('blur', function () {
-        const cedula = this.value.trim(); // Obtener el valor del input y limpiarlo
-        
-        if (cedula) {
-            fetch('/registros/buscarAcompanante?cedula_acompanante=' + cedula, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': getCSRFToken()
-                },
-                credentials: 'same-origin' 
-            })
-            .then(response => {
-                if (!response.ok) {
-                    // Manejar respuestas que no son exitosas
-                    if (response.status === 404) {
-                        throw new Error('No se encontró el acompañante con esa cédula.');
-                    } else {
-                        throw new Error('Error al procesar la solicitud.');
-                    }
-                }
-                return response.json();
-            })
-            .then(data => {
-                if (data.nombre) {
-                    document.getElementById('floatingInputNombreAcompanante').value = toTitleCase(data.nombre); // Actualiza el campo del nombre con formato
-                    document.getElementById('errorCedula').textContent = ''; // Limpia el mensaje de error
-                    if (data.cargo) {
-                        document.getElementById('floatingInputCargoAcompanante').value = toTitleCase(data.cargo); // Actualiza el campo del cargo con formato
-                        document.getElementById('errorCedula').textContent = ''; // Limpia el mensaje de error
-                    }
-                } else if (data.error) {
-                    document.getElementById('floatingInputNombreAcompanante').value = ''; // Limpia el campo del nombre
-                    document.getElementById('floatingInputCargoAcompanante').value = '';
-                    document.getElementById('errorCedula').textContent = data.error; // Muestra el mensaje de error desde la respuesta
-                }
-            })
-            .catch(error => {
-                if (error.message === 'No se encontró la persona con esa cédula.') {
-                    document.getElementById('errorCedula').textContent = error.message; // Muestra el mensaje específico
-                } else {
-                    document.getElementById('errorCedula').textContent = 'Ocurrió un error al procesar la solicitud. Intenta nuevamente.'; // Muestra mensaje genérico
-                }
-            });
-        }
-    });
     
     function toTitleCase(text) {
         return text
@@ -542,6 +473,26 @@
         removeBtn.style.display = 'none';
         icon.style.display = 'block';
       }
+
+
+      function formatearMiles(input) {
+        let valor = input.value.replace(/\D/g, ''); // solo números
+        input.value = valor.replace(/\B(?=(\d{3})+(?!\d))/g, '.'); // agregar puntos
+    }
+    
+    // Ejecutar al escribir
+    document.getElementById('floatingInputKilometrajeSalida').addEventListener('input', function() {
+        formatearMiles(this);
+    });
+    
+    // Ejecutar al cargar (si ya tiene valor)
+    window.addEventListener('DOMContentLoaded', function() {
+        let input = document.getElementById('floatingInputKilometrajeSalida');
+        if (input.value) {
+            formatearMiles(input);
+        }
+    });
+
 
 </script>
 

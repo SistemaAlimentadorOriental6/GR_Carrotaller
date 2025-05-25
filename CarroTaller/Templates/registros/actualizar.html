@@ -18,14 +18,14 @@
             <div class="row">
                 <div class="col-sm-12 col-lg-4 margen">
                     <div class="form-floating">
-                        <input type="number" name="cedula_operador"
-                            class="form-control borde-input {% if form.cedula_operador.errors %}is-invalid{% endif %}"
-                            id="floatingInputCedulaOperador" placeholder="Cédula del operador"
-                            value="{{ form.cedula_operador.value }}">
-                        <label for="floatingInputCedulaOperador">Cédula del operador</label>
-                        {% if form.cedula_operador.errors %}
+                        <input type="number" name="cedula_conductor"
+                            class="form-control borde-input {% if form.cedula_conductor.errors %}is-invalid{% endif %}"
+                            id="floatingInputCedulaCondutor" placeholder="Cédula del conductor"
+                            value="{{ form.cedula_conductor.value }}">
+                        <label for="floatingInputCedulaConductor">Cédula del conductor</label>
+                        {% if form.cedula_conductor.errors %}
                         <div class="text-danger">
-                            {% for error in form.cedula_operador.errors %}
+                            {% for error in form.cedula_conductor.errors %}
                             <p>{{ error }}</p>
                             {% endfor %}
                         </div>
@@ -33,17 +33,33 @@
                     </div>
                 </div>
 
-              
                 <div class="col-sm-12 col-lg-4 margen">
                     <div class="form-floating">
-                        <input type="number" name="codigo_operador"
-                            class="form-control borde-input {% if form.codigo_operador.errors %}is-invalid{% endif %}"
-                            id="floatingInputCodigoOperador" placeholder="Código del operador"
-                            value="{{ form.codigo_operador.value }}">
-                        <label for="floatingInputCodigoOperador">Código del operador</label>
-                        {% if form.codigo_operador.errors %}
+                        <input type="text" name="nombre_conductor"
+                            class="form-control borde-input {% if form.nombre_conductor.errors %}is-invalid{% endif %}"
+                            id="floatingInputNombreConductor" placeholder="Nombre del conductor"
+                            value="{{ form.nombre_conductor.value }}">
+                        <label for="floatingInputNombreConductor">Nombre del conductor</label>
+                        {% if form.nombre_conductor.errors %}
                         <div class="text-danger">
-                            {% for error in form.codigo_operador.errors %}
+                            {% for error in form.nombre_conductor.errors %}
+                            <p>{{ error }}</p>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="col-sm-12 col-lg-4 margen">
+                    <div class="form-floating">
+                        <input type="text" name="cargo_conductor"
+                            class="form-control borde-input {% if form.cargo_conductor.errors %}is-invalid{% endif %}"
+                            id="floatingInputCargoConductor" placeholder="Cargo del conductor"
+                            value="{{ form.cargo_conductor.value }}">
+                        <label for="floatingInputCargoConductor">Cargo del conductor</label>
+                        {% if form.cargo_conductor.errors %}
+                        <div class="text-danger">
+                            {% for error in form.cargo_conductor.errors %}
                             <p>{{ error }}</p>
                             {% endfor %}
                         </div>
@@ -52,16 +68,18 @@
                 </div>
 
             
-                <div class="col-sm-12 col-lg-4 margen">
+                
+
+                <div class="col-sm-12 col-lg-3 margen">
                     <div class="form-floating">
-                        <input type="text" name="nombre_operador"
-                            class="form-control borde-input {% if form.nombre_operador.errors %}is-invalid{% endif %}"
-                            id="floatingInputNombreOperador" placeholder="Nombre del operador"
-                            value="{{ form.nombre_operador.value }}">
-                        <label for="floatingInputNombreOperador">Nombre del operador</label>
-                        {% if form.nombre_operador.errors %}
+                        <input type="text" name="cant_acompanantes"
+                            class="form-control borde-input {% if form.cant_acompanantes.errors %}is-invalid{% endif %}"
+                            id="floatingInputCantAcompanantes" placeholder="Nombre del operador"
+                            value="{{ form.cant_acompanantes.value }}">
+                        <label for="floatingInputCantAcompanantes">Cantidad Acompañantes</label>
+                        {% if form.cant_acompanantes.errors %}
                         <div class="text-danger">
-                            {% for error in form.nombre_operador.errors %}
+                            {% for error in form.cant_acompanantes.errors %}
                             <p>{{ error }}</p>
                             {% endfor %}
                         </div>
@@ -69,57 +87,7 @@
                     </div>
                 </div>
 
-                <div class="col-sm-12 col-lg-4 margen">
-                    <div class="form-floating">
-                        <input type="text" name="cedula_acompanante"
-                            class="form-control borde-input {% if form.cedula_acompanante.errors %}is-invalid{% endif %}"
-                            id="floatingInputCedulaAcompanante" placeholder="Cédula del acompañante"
-                            value="{{ form.cedula_acompanante.value }}">
-                        <label for="floatingInputCedulaAcompanante">Cédula del acompañante</label>
-                        {% if form.cedula_acompanante.errors %}
-                        <div class="text-danger">
-                            {% for error in form.cedula_acompanante.errors %}
-                            <p>{{ error }}</p>
-                            {% endfor %}
-                        </div>
-                        {% endif %}
-                    </div>
-                </div>
-
-                <div class="col-sm-12 col-lg-4 margen">
-                    <div class="form-floating">
-                        <input type="text" name="nombre_acompanante"
-                            class="form-control borde-input {% if form.nombre_acompanante.errors %}is-invalid{% endif %}"
-                            id="floatingInputNombreAcompanante" placeholder="Nombre del acompañante"
-                            value="{{ form.nombre_acompanante.value }}">
-                        <label for="floatingInputNombreAcompanante">Nombre del acompañante</label>
-                        {% if form.nombre_acompanante.errors %}
-                        <div class="text-danger">
-                            {% for error in form.nombre_acompanante.errors %}
-                            <p>{{ error }}</p>
-                            {% endfor %}
-                        </div>
-                        {% endif %}
-                    </div>
-                </div>
-
-                <div class="col-sm-12 col-lg-4 margen">
-                    <div class="form-floating">
-                        <input type="text" name="cargo_acompanante"
-                            class="form-control borde-input {% if form.cargo_acompanante.errors %}is-invalid{% endif %}"
-                            id="floatingInputCargoAcompanante" placeholder="Cargo del acompañante"
-                            value="{{ form.cargo_acompanante.value }}">
-                        <label for="floatingInputCargoAcompanante">Cargo del acompañante</label>
-                        {% if form.cargo_acompanante.errors %}
-                        <div class="text-danger">
-                            {% for error in form.cargo_acompanante.errors %}
-                            <p>{{ error }}</p>
-                            {% endfor %}
-                        </div>
-                        {% endif %}
-                    </div>
-                </div>
-                <div class="col-sm-12 col-lg-4 margen">
+                <div class="col-sm-12 col-lg-3 margen">
                     <div class="form-floating">
                         <input type="date" name="fecha"
                             class="form-control borde-input fecha {% if form.fecha.errors %}is-invalid{% endif %}"
@@ -136,7 +104,7 @@
                 </div>
 
               
-                <div class="col-sm-12 col-lg-4 margen">
+                <div class="col-sm-12 col-lg-3 margen">
                     <div class="form-floating">
                         <input type="time" name="hora_salida"
                             class="form-control borde-input hora {% if form.hora_salida.errors %}is-invalid{% endif %}"
@@ -152,7 +120,7 @@
                         {% endif %}
                     </div>
                 </div>
-                <div class="col-sm-12 col-lg-4 margen">
+                <div class="col-sm-12 col-lg-3 margen">
                     <div class="form-floating">
                         <input type="time" name="hora_entrada"
                             class="form-control borde-input hora {% if form.hora_entrada.errors %}is-invalid{% endif %}"
@@ -225,20 +193,16 @@
             
                 <div class="col-sm-12 col-lg-6 margen">
                     <div class="form-floating">
-                        <select name="autorizacion"
-                            class="form-select borde-input {% if form.autorizacion.errors %}is-invalid{% endif %}"
-                            id="floatingSelectAutorizacion">
-                            <option value="" disabled selected>Seleccione una autorización</option>
-                            <option value="Diego Ramirez" {% if form.autorizacion.value == "Diego Ramirez" %}selected{% endif %}>Diego Ramirez</option>
-                            <option value="Melisa Rojas" {% if form.autorizacion.value == "Melisa Rojas" %}selected{% endif %}>Melisa Rojas</option>
-                            <option value="Natalia Ospina" {% if form.autorizacion.value == "Natalia Ospina" %}selected{% endif %}>Natalia Ospina</option>
-                            <option value="Zamir Caro" {% if form.autorizacion.value == "Zamir Caro" %}selected{% endif %}>Zamir Caro</option>
-
-                        </select>
-                        <label for="floatingSelectAutorizacion">Autorización de salida</label>
-                        {% if form.errors.autorizacion %}
-                        <div class="invalid-feedback">
-                            {{ form.errors.autorizacion|first }}
+                        <input type="text" name="autorizacion"
+                            class="form-control borde-input {% if form.autorizacion.errors %}is-invalid{% endif %}"
+                            id="floatingInputAutorizacion" placeholder="Autorización de salida"
+                            value="{{ form.autorizacion.value }}">
+                        <label for="floatingInputAutorizacion">Autorización Salida</label>
+                        {% if form.autorizacion.errors %}
+                        <div class="text-danger">
+                            {% for error in form.autorizacion.errors %}
+                            <p>{{ error }}</p>
+                            {% endfor %}
                         </div>
                         {% endif %}
                     </div>

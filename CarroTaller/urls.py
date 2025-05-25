@@ -39,6 +39,14 @@ urlpatterns = [
     path('registros/listadoDetallesFotos/<int:registro_id>/', views.listadoDetallesYFotos, name='detalles_fotos'),
     path('registros/buscarConductor', views.buscarConductor, name='buscar_conductor'),
     path('registros/buscarAcompanante', views.buscarAcompanante, name='buscar_acompanante'),
+    path('error500/', views.prueba_error_500),
+    path('error403/', views.prueba_error_403),
+    path('error400/', views.prueba_error_400),
+    
+
 
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+if not settings.DEBUG:
+    urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
