@@ -6,8 +6,8 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from CarroTaller.models import EvidenciaRegistro, FotoDetalle, Registro, DetalleCarro
-from CarroTaller.forms import LoginForm, RegistroForm
-from django.contrib.auth import authenticate, login, logout
+from CarroTaller.forms import LoginForm, RegistroForm, ActualizarForm
+from django.contrib.auth import authenticate, login, logout, get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from .decoradores import solo_para_administradores, verificar_registro_pendiente
@@ -16,8 +16,18 @@ from django.db import connections
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseBadRequest
 from django.core.exceptions import BadRequest
+from datetime import datetime, timedelta
 
 
+#SE ESTÁN AGREGANDO ESTOS NUEVOS IMPORTS YA QUE SE DEBE ACTUALIZA EL PROEYCTO CARRO TALLER PARA PERMITIR LA AUTENTICACIÓN DESDE LA APP REPORTEADOR
+import secrets
+from urllib.parse import urlencode
+import requests
+from django.conf import settings
+import base64
+import hashlib
+
+User = get_user_model()
 
 
 
@@ -134,10 +144,12 @@ def actualizarRegistro(request, id):
             request.POST = request.POST.copy() 
             request.POST["motivo_salida"] = motivo_salida_otro 
 
-        form = RegistroForm(request.POST, instance=registro)
+        form = ActualizarForm(request.POST, instance=registro)
         if form.is_valid():
             form.save()
             return redirect('listado')
+        else:
+            print(form.errors) 
     else:
         # Ajustar los formatos antes de renderizar
         if registro.fecha:
@@ -222,46 +234,179 @@ def buscarRegistros(request):
 
 
 
+def construir_url_autorizacion(request):
+    state = secrets.token_urlsafe(24)
+    request.session["oidc_oauth_state"] = state
+    params = {
+        "response_type": "code",
+        "client_id": settings.OIDC_CLIENT_ID,
+        "redirect_uri": settings.OIDC_REDIRECT_URI,
+        "scope": "openid profile email",
+        "state": state,
+    }
+    return f"{settings.OIDC_AUTHORIZE_URL}?{urlencode(params)}"
+
+
 def iniciarSesion(request):
-    if request.method == 'POST':
+    # Si se solicita iniciar sesión vía SSO/OIDC o entra por GET desde el flujo central,
+    # puede redirigir o mostrar el formulario según prefieras.
+    # Si quieres que /login/ redirija directo a reporteador cuando no es POST:
+    if request.method == "GET" and request.GET.get("sso") == "1":
+        return redirect(construir_url_autorizacion(request))
+
+    if request.method == "POST":
         form = LoginForm(request.POST)
-        
         if form.is_valid():
-            # Obtener datos de autenticación
-            username = form.cleaned_data['username']
-            password = form.cleaned_data['password']
-            
-            # Autenticar usuario
+            username = form.cleaned_data["username"]
+            password = form.cleaned_data["password"]
             user = authenticate(request, username=username, password=password)
-            
             if user is not None:
-                login(request, user)  # Iniciar sesión del usuario
-                
-                # Redirigir según el rol del usuario
-                if user.is_staff:  # Administrador
-                    return redirect('admin:index')  # Redirige al panel de administración
-                else:  # Vigilante
-                    return redirect('insertar')  # Redirige al formulario de insertar registro
-            else:
-                # Si las credenciales no son válidas
-                messages.error(request, "Credenciales incorrectas.")
+                login(request, user)
+                if user.is_staff:
+                    return redirect("admin:index")
+                return redirect("insertar")
+            messages.error(request, "Credenciales incorrectas.")
         else:
-            # Si el formulario no es válido
             messages.error(request, "Todos los campos son obligatorios.")
     else:
-        form = LoginForm() 
+        form = LoginForm()
 
-    return render(request, 'registration/login.html', {'form': form})
-
-
+    return render(request, "registration/login.html", {"form": form})
 
 
 
-@login_required 
+# SE ESTÁ AGREGANDO ESTA NUEVA VISTA PARA QUE AL ACCEDER DESDE REPOTEADOR SE ENVÍE EL PKCE EN LA URL QUE SIRVE PARA VALIDAR EL LOGIN AUTOMÁTICO
+def construir_url_autorizacion(request):
+    state = secrets.token_urlsafe(24)
+    nonce = secrets.token_urlsafe(16)
+
+    # Generar PKCE (code_verifier y code_challenge con S256)
+    code_verifier = secrets.token_urlsafe(64)
+    digest = hashlib.sha256(code_verifier.encode("ascii")).digest()
+    code_challenge = base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+
+    request.session["oidc_oauth_state"] = state
+    request.session["oidc_nonce"] = nonce
+    request.session["oidc_code_verifier"] = code_verifier
+
+    params = {
+        "response_type": "code",
+        "client_id": settings.OIDC_CLIENT_ID,
+        "redirect_uri": settings.OIDC_REDIRECT_URI,
+        "scope": "openid profile email",
+        "state": state,
+        "nonce": nonce,
+        "code_challenge": code_challenge,
+        "code_challenge_method": "S256",
+    }
+    return f"{settings.OIDC_AUTHORIZE_URL}?{urlencode(params)}"
+
+
+
+
+def oidc_callback(request):
+    error = request.GET.get("error")
+    error_description = request.GET.get("error_description", "")
+    if error:
+        detalle = f"{error}: {error_description}" if error_description else error
+        messages.error(request, f"Error de autenticación SSO: {detalle}")
+        return redirect("login")
+
+    code = request.GET.get("code")
+    if not code:
+        messages.error(request, "No se recibió el código de autorización.")
+        return redirect("login")
+
+    # Validar state si fue enviado y guardado en sesión
+    expected_state = request.session.pop("oidc_oauth_state", None)
+    returned_state = request.GET.get("state")
+    if expected_state and returned_state != expected_state:
+        messages.error(request, "Estado de seguridad OAuth inválido.")
+        return redirect("login")
+
+    # 1. Intercambiar el authorization code por tokens en /o/token/
+    code_verifier = request.session.pop("oidc_code_verifier", None)
+
+    token_payload = {
+        "grant_type": "authorization_code",
+        "code": code,
+        "redirect_uri": settings.OIDC_REDIRECT_URI,
+        "client_id": settings.OIDC_CLIENT_ID,
+        "client_secret": settings.OIDC_CLIENT_SECRET,
+    }
+    if code_verifier:
+        token_payload["code_verifier"] = code_verifier
+
+    try:
+        token_resp = requests.post(settings.OIDC_TOKEN_URL, data=token_payload, timeout=10)
+        token_resp.raise_for_status()
+        token_data = token_resp.json()
+    except requests.RequestException:
+        messages.error(request, "No fue posible validar el token con el servidor de autenticación.")
+        return redirect("login")
+
+    access_token = token_data.get("access_token")
+    if not access_token:
+        messages.error(request, "Respuesta de token incompleta desde el proveedor.")
+        return redirect("login")
+
+    # 2. Obtener información del usuario desde /o/userinfo/
+    try:
+        userinfo_resp = requests.get(
+            settings.OIDC_USERINFO_URL,
+            headers={"Authorization": f"Bearer {access_token}"},
+            timeout=10,
+        )
+        userinfo_resp.raise_for_status()
+        userinfo = userinfo_resp.json()
+    except requests.RequestException:
+        messages.error(request, "No fue posible obtener los datos del usuario.")
+        return redirect("login")
+
+    # Identificar el usuario (ajusta según los claims que devuelva tu proveedor OIDC)
+    username = userinfo.get("preferred_username") or userinfo.get("username") or userinfo.get("sub")
+    email = userinfo.get("email", "")
+
+    if not username:
+        messages.error(request, "El proveedor no devolvió un identificador de usuario válido.")
+        return redirect("login")
+
+    # Buscar usuario existente en la BD compartida/local de CarroTaller
+    user = User.objects.filter(username=username).first()
+    if not user and email:
+        user = User.objects.filter(email=email).first()
+
+    if not user:
+        # Si quieres crear automáticamente usuarios que existan en reporteador:
+        user = User.objects.create_user(
+            username=username,
+            email=email,
+            first_name=userinfo.get("given_name", ""),
+            last_name=userinfo.get("family_name", ""),
+        )
+        user.set_unusable_password()
+        user.save()
+
+    if not user.is_active:
+        messages.error(request, "Tu usuario está inactivo en Carro Taller.")
+        return redirect("login")
+
+    # 3. Iniciar sesión en Django para CarroTaller
+    login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+
+    if user.is_staff:
+        return redirect("admin:index")
+    return redirect("insertar")
+
+
+@login_required
 def cerrarSesion(request):
     logout(request)
-    return redirect('login')
-
+    params = urlencode({
+        "client_id": settings.OIDC_CLIENT_ID,
+        "post_logout_redirect_uri": settings.OIDC_POST_LOGOUT_REDIRECT_URI,
+    })
+    return redirect(f"{settings.OIDC_LOGOUT_URL}?{params}")
 
 
 
@@ -532,18 +677,14 @@ def ingresarHoraEntrada(request, registro_id):
 
                 # Convertir la hora de entrada a objeto time
                 hora_entrada_obj = datetime.strptime(hora_entrada, "%H:%M").time()
-
-                # Combinar con la fecha actual (ahora)
-                fecha_actual = datetime.now().date()
-                datetime_entrada = datetime.combine(fecha_actual, hora_entrada_obj)
-
+                datetime_entrada = datetime.combine(registro.fecha, hora_entrada_obj)
                 if registro.hora_salida:
-                    # Combinar la fecha del registro con la hora de salida
                     datetime_salida = datetime.combine(registro.fecha, registro.hora_salida)
-
-                    # Validación correcta: fecha + hora completa
                     if datetime_entrada <= datetime_salida:
-                        messages.error(request, "La hora de entrada debe ser posterior a la hora de salida.")
+                        datetime_entrada = datetime.combine(
+                            registro.fecha + timedelta(days=1),
+                            hora_entrada_obj
+                        )
 
                 # Validar kilometraje
                 try:
@@ -636,68 +777,6 @@ def listadoDetallesYFotos(request, registro_id):
 
 
 
-
-
-# def buscarConductor(request):
-#     cedula = request.GET.get("cedula_conductor", None)
-#     if cedula:
-#         try:
-#             connection = pyodbc.connect(
-#                 "DRIVER={ODBC Driver 17 for SQL Server};"
-#                 "SERVER=XXXXXX"
-#                 "DATABASE=XXXXX"
-#                 "UID=XXXXX"
-#                 "PWD=XXXXX"
-#             )
-#             cursor = connection.cursor()
-
-#             # Ejecuta la consulta
-#             cursor.execute("SELECT f200_razon_social, C0763_DESCRIPCION FROM BI_W0550 WHERE F200_ID = ?", cedula)
-#             row = cursor.fetchone()
-
-#             if row:
-#                 return JsonResponse({"nombre": row[0], "cargo": row[1]})
-#             else:
-#                 return JsonResponse({"error": "No se encontró una persona con esta cédula."})
-#         except pyodbc.Error as e:
-#             print(f"Error interno: {e}")
-#             return JsonResponse({"error": "Ocurrió un error interno al procesar la solicitud."}, status=500)
-#         except Exception as e:
-#             print(f"Unexpected error: {e}")
-#             return JsonResponse({"error": "Ocurrió un error inesperado al procesar la solicitud."}, status=500)
-#     return JsonResponse({"error": "Cédula no proporcionada."}, status=400)
-
-
-# def buscarAcompanante(request):
-#     cedula = request.GET.get("cedula_acompanante", None)
-#     if cedula:
-#         try:
-#             connection = pyodbc.connect(
-#                 "DRIVER={ODBC Driver 17 for SQL Server};"
-#                 "SERVER=XXXXXX"
-#                 "DATABASE=XXXXX"
-#                 "UID=XXXXX"
-#                 "PWD=XXXXX"
-#             )
-#             cursor = connection.cursor()
-
-#             # Ejecuta la consulta
-#             cursor.execute("SELECT f200_razon_social, C0763_DESCRIPCION FROM BI_W0550 WHERE F200_ID = ?", cedula)
-#             row = cursor.fetchone()
-#             print(row)
-#             if row:
-#                 return JsonResponse({"nombre": row[0], "cargo": row[1]})
-#             else:
-#                  return JsonResponse({"error": "No se encontró un acompañante con esa cédula."})
-#         except pyodbc.Error as e:
-#             print(f"Error interno: {e}")
-#             return JsonResponse({"error": "Ocurrió un error interno al procesar la solicitud."}, status=500)
-#         except Exception as e:
-#             print(f"Unexpected error: {e}")
-#             return JsonResponse({"error": "Ocurrió un error inesperado al procesar la solicitud."}, status=500)
-#     return JsonResponse({"error": "Cédula no proporcionada."}, status=400)
-
-
 def buscarConductor(request):
     cedula = request.GET.get("cedula_conductor", None)
     if cedula:
@@ -726,34 +805,6 @@ def buscarConductor(request):
     return JsonResponse({"error": "Cédula no proporcionada."}, status=400)
 
 
-def buscarAcompanante(request):
-    cedula = request.GET.get("cedula_acompanante", None)
-    if cedula:
-        try:
-            with pyodbc.connect(
-                'DRIVER={ODBC Driver 17 for SQL Server};'
-                'SERVER=192.168.90.64;'
-                'DATABASE=UNOEE;'
-                'UID=power-bi;'
-                'PWD=Z1x2c3v4*'
-            ) as connection:
-                with connection.cursor() as cursor:
-                    cursor.execute("SELECT f200_razon_social, C0763_DESCRIPCION FROM BI_W0550 WHERE F200_ID = ? AND T19_C0006_DESCRIPCION = 'Activo'", cedula)
-                    row = cursor.fetchone()
-
-                    if row:
-                        
-                        return JsonResponse({"nombre": row[0], "cargo": row[1]})
-                        
-                    else:
-                        return JsonResponse({"error": "No se encontró una persona con esta cédula."})
-        except pyodbc.Error as e:
-            print(f"Error interno: {e}")
-            return JsonResponse({"error": "Ocurrió un error interno al procesar la solicitud."}, status=500)
-        except Exception as e:
-            print(f"Unexpected error: {e}")
-            return JsonResponse({"error": "Ocurrió un error inesperado al procesar la solicitud."}, status=500)
-    return JsonResponse({"error": "Cédula no proporcionada."}, status=400)
 
 
 

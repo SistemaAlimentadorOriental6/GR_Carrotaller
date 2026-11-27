@@ -59,6 +59,9 @@
       </button>
       <div class="collapse navbar-collapse" id="navbarText">
         <ul class="navbar-nav mx-auto mb-2 mb-lg-0 d-flex justify-content-between align-items-center">
+
+          {% if request.user.is_authenticated %}
+
           <li class="nav-item">
             <a class="nav-link fw-bold links-menu" href="{% url 'crear' %}">Crear Usuario</a>
           </li>
@@ -71,11 +74,17 @@
           <li class="nav-item">
             <a class="nav-link fw-bold links-menu" href="{% url 'listadoInactivos' %}">Registros Inactivos</a>
           </li>
-          {% if request.user.is_authenticated %}
           <li class="nav-item">
-            <a class="nav-link fw-bold links-menu" href="{% url 'logout' %}">Cerrar Sesión</a>
+            <a class="nav-link fw-bold links-menu text-success" href="{{ REPORTEADOR_HOME_URL|default:'http://127.0.0.1:8000/usuarios/aplicaciones/' }}">
+              ← Volver a Reporteador
+            </a>
           </li>
+          <li class="nav-item">
+            <a class="nav-link fw-bold links-menu text-danger" href="{% url 'logout' %}">Cerrar Sesión</a>
+          </li>
+
           {% endif %}
+
         </ul>
       </div>
     </div>

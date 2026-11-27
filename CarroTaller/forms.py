@@ -171,6 +171,19 @@ class RegistroForm(forms.ModelForm):
         return kilometraje_salida
     
     
+    
+    
+    
+class ActualizarForm(forms.ModelForm):
+     class Meta:
+        model = Registro
+        fields = ['cedula_conductor', 'cargo_conductor', 'nombre_conductor', 'cant_acompanantes', 'fecha', 
+                  'hora_salida', 'hora_entrada', 'kilometraje_salida', 'kilometraje_entrada', 'motivo_salida', 'autorizacion', 'observaciones']
+
+        
+    
+    
+    
 class LoginForm(forms.Form):
     username = forms.CharField(
         max_length=100, 
@@ -231,3 +244,6 @@ class FotoCarroForm(forms.ModelForm):
             if imagen.size > 5 * 1024 * 1024:  # 5MB
                 raise forms.ValidationError("La imagen es demasiado grande. Debe ser de menos de 5MB.")
         return imagen
+    
+    
+    

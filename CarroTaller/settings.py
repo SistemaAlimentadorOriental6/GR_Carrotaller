@@ -36,6 +36,7 @@ ALLOWED_HOSTS = ['*']
 
 INSTALLED_APPS = [
     'CarroTaller',
+    'django_celery_beat',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -103,9 +104,6 @@ DATABASES = {
         'init_command': os.getenv('INIT', "SET sql_mode='STRICT_TRANS_TABLES'"),
     },
 }
-print("Conectando a base de datos:", os.getenv('NAME_SQL'))
-print("Conectando a los ALLOWED HOST:", os.getenv('ALLOWED_HOSTS'))
-print("Conectando a los DEBUG:", os.getenv('DEBUG'))
 
 
 # Password validation
@@ -132,7 +130,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'America/Bogota'
 
 USE_I18N = True
 
@@ -161,7 +159,18 @@ LOGOUT_REDIRECT_URL = '/login/'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+
+
+
+DATA_UPLOAD_MAX_MEMORY_SIZE = 50 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 50 * 1024 * 1024  
+
+
+
+
 LANGUAGE_CODE = 'es'
+
+CELERY_BROKER_URL = 'redis://localhost:6379/0'
 
 
 LOGGING = {
@@ -182,3 +191,22 @@ LOGGING = {
         },
     },
 }
+
+
+# Configuración cliente OIDC (Proveedor: Reporteador)
+OIDC_CLIENT_ID = "idadministrador"
+OIDC_CLIENT_SECRET = "clienteadministrador"  # El secret en texto plano que guardaste
+OIDC_PROVIDER_BASE_URL = "http://127.0.0.1:8000/o"
+OIDC_AUTHORIZE_URL = f"{OIDC_PROVIDER_BASE_URL}/authorize/"
+OIDC_TOKEN_URL = f"{OIDC_PROVIDER_BASE_URL}/token/"
+OIDC_USERINFO_URL = f"{OIDC_PROVIDER_BASE_URL}/userinfo/"
+OIDC_LOGOUT_URL = f"{OIDC_PROVIDER_BASE_URL}/logout/"
+OIDC_REDIRECT_URI = "http://127.0.0.1:8001/oidc/callback/"
+OIDC_POST_LOGOUT_REDIRECT_URI = "http://127.0.0.1:8000/usuarios/login/" #"https://reporteador.sao6.com.co/usuarios/login/" REEMPLAZAR POR LA URL DE LOGIN DEL PORTAL DE REPORTES
+
+
+
+#SE AGREGA PARA QUE DESDE LA PLANTILLA DE CARROTALLER SE PUEDA DEVOLVER A REPORTEADOR Y VER EL MENÚ DE LAS DEMÁS APLICACIONES Y SE CREAR COOKIE NAME INDEPENDIENTE 
+# PARA QUE NO SE PISO CON LA DE REPORTEADOR
+REPORTEADOR_HOME_URL = os.getenv("REPORTEADOR_HOME_URL", "http://127.0.0.1:8000/usuarios/aplicaciones/")
+SESSION_COOKIE_NAME = "carrotaller_sessionid"
