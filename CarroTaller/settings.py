@@ -210,3 +210,5 @@ OIDC_POST_LOGOUT_REDIRECT_URI = "http://127.0.0.1:8000/usuarios/login/" #"https:
 # PARA QUE NO SE PISO CON LA DE REPORTEADOR
 REPORTEADOR_HOME_URL = os.getenv("REPORTEADOR_HOME_URL", "http://127.0.0.1:8000/usuarios/aplicaciones/")
 SESSION_COOKIE_NAME = "carrotaller_sessionid"
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
