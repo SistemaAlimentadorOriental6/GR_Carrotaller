@@ -196,13 +196,13 @@ LOGGING = {
 # Configuración cliente OIDC (Proveedor: Reporteador)
 OIDC_CLIENT_ID = "idadministrador"
 OIDC_CLIENT_SECRET = "clienteadministrador"  # El secret en texto plano que guardaste
-OIDC_PROVIDER_BASE_URL = "http://127.0.0.1:8000/o"
+OIDC_PROVIDER_BASE_URL = "http://carrotaller.sao6.com.co/o"
 OIDC_AUTHORIZE_URL = f"{OIDC_PROVIDER_BASE_URL}/authorize/"
 OIDC_TOKEN_URL = f"{OIDC_PROVIDER_BASE_URL}/token/"
 OIDC_USERINFO_URL = f"{OIDC_PROVIDER_BASE_URL}/userinfo/"
 OIDC_LOGOUT_URL = f"{OIDC_PROVIDER_BASE_URL}/logout/"
-OIDC_REDIRECT_URI = "http://127.0.0.1:8001/oidc/callback/"
-OIDC_POST_LOGOUT_REDIRECT_URI = "http://127.0.0.1:8000/usuarios/login/" #"https://reporteador.sao6.com.co/usuarios/login/" REEMPLAZAR POR LA URL DE LOGIN DEL PORTAL DE REPORTES
+OIDC_REDIRECT_URI = "http://carrotaller.sao6.com.co/oidc/callback/"
+OIDC_POST_LOGOUT_REDIRECT_URI = "http://reporteador.sao6.com.co/usuarios/login/" #"https://reporteador.sao6.com.co/usuarios/login/" REEMPLAZAR POR LA URL DE LOGIN DEL PORTAL DE REPORTES
 
 
 
