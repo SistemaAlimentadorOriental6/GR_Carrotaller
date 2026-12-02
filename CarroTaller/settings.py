@@ -32,6 +32,10 @@ DEBUG = True
 ALLOWED_HOSTS = ['*']
 
     
+CSRF_TRUSTED_ORIGINS = [
+    "https://carrotaller.sao6.com.co",
+]
+    
 # Application definition
 
 INSTALLED_APPS = [
