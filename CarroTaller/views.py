@@ -26,6 +26,13 @@ import requests
 from django.conf import settings
 import base64
 import hashlib
+import logging
+from django.utils.http import url_has_allowed_host_and_scheme
+
+logger = logging.getLogger(__name__)
+
+
+
 
 User = get_user_model()
 
@@ -247,10 +254,28 @@ def construir_url_autorizacion(request):
     return f"{settings.OIDC_AUTHORIZE_URL}?{urlencode(params)}"
 
 
+
+def _resolver_redireccion_post_login(request, user):
+    next_url = request.POST.get("next") or request.GET.get("next") or request.session.pop("oidc_next_url", None)
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return redirect(next_url)
+
+    if user.is_staff:
+        return redirect("admin:index")
+    return redirect("insertar")
+
+
+
+
 def iniciarSesion(request):
-    # Si se solicita iniciar sesión vía SSO/OIDC o entra por GET desde el flujo central,
-    # puede redirigir o mostrar el formulario según prefieras.
-    # Si quieres que /login/ redirija directo a reporteador cuando no es POST:
+    next_param = request.GET.get("next") or request.POST.get("next")
+    if next_param:
+        request.session["oidc_next_url"] = next_param
+
     if request.method == "GET" and request.GET.get("sso") == "1":
         return redirect(construir_url_autorizacion(request))
 
@@ -262,16 +287,14 @@ def iniciarSesion(request):
             user = authenticate(request, username=username, password=password)
             if user is not None:
                 login(request, user)
-                if user.is_staff:
-                    return redirect("admin:index")
-                return redirect("insertar")
+                return _resolver_redireccion_post_login(request, user)
             messages.error(request, "Credenciales incorrectas.")
         else:
             messages.error(request, "Todos los campos son obligatorios.")
     else:
         form = LoginForm()
 
-    return render(request, "registration/login.html", {"form": form})
+    return render(request, "registration/login.html", {"form": form, "next": next_param or ""})
 
 
 
@@ -341,12 +364,20 @@ def oidc_callback(request):
         token_resp = requests.post(settings.OIDC_TOKEN_URL, data=token_payload, timeout=10)
         token_resp.raise_for_status()
         token_data = token_resp.json()
-    except requests.RequestException:
+    except requests.RequestException as exc:
+        resp_text = exc.response.text if getattr(exc, "response", None) is not None else ""
+        logger.error(
+            "Error en POST a OIDC_TOKEN_URL (%s): %s | body=%s",
+            settings.OIDC_TOKEN_URL,
+            exc,
+            resp_text,
+        )
         messages.error(request, "No fue posible validar el token con el servidor de autenticación.")
         return redirect("login")
 
     access_token = token_data.get("access_token")
     if not access_token:
+        logger.error("Respuesta de token sin access_token desde %s: %s", settings.OIDC_TOKEN_URL, token_data)
         messages.error(request, "Respuesta de token incompleta desde el proveedor.")
         return redirect("login")
 
@@ -359,7 +390,14 @@ def oidc_callback(request):
         )
         userinfo_resp.raise_for_status()
         userinfo = userinfo_resp.json()
-    except requests.RequestException:
+    except requests.RequestException as exc:
+        resp_text = exc.response.text if getattr(exc, "response", None) is not None else ""
+        logger.error(
+            "Error en GET a OIDC_USERINFO_URL (%s): %s | body=%s",
+            settings.OIDC_USERINFO_URL,
+            exc,
+            resp_text,
+        )
         messages.error(request, "No fue posible obtener los datos del usuario.")
         return redirect("login")
 
@@ -377,7 +415,6 @@ def oidc_callback(request):
         user = User.objects.filter(email=email).first()
 
     if not user:
-        # Si quieres crear automáticamente usuarios que existan en reporteador:
         user = User.objects.create_user(
             username=username,
             email=email,
@@ -393,10 +430,7 @@ def oidc_callback(request):
 
     # 3. Iniciar sesión en Django para CarroTaller
     login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-
-    if user.is_staff:
-        return redirect("admin:index")
-    return redirect("insertar")
+    return _resolver_redireccion_post_login(request, user)
 
 
 @login_required
